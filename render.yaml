@@ -1,0 +1,28 @@
+services:
+  - name: hotel-management-app
+    type: web
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm install && npm run prisma:generate --workspace backend && npm run build
+    preDeployCommand: npx prisma migrate deploy --schema backend/prisma/schema.prisma
+    startCommand: npm run start --workspace backend
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: hotel-management-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        value: https://hotel-management-app.onrender.com
+      - key: PORT
+        value: "10000"
+
+databases:
+  - name: hotel-management-db
+    plan: free
+    region: oregon
+    databaseName: hotel_management
+    user: hotel_management

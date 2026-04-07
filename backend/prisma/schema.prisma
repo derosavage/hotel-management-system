@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  RECEPTIONIST
+  CUSTOMER
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+}
+
+enum RoomStatus {
+  AVAILABLE
+  RESERVED
+  OCCUPIED
+  CLEANING
+  MAINTENANCE
+}
+
+enum HousekeepingStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  fullName     String
+  email        String    @unique
+  phone        String?
+  passwordHash String
+  role         Role
+  bookings     Booking[]
+  crmNotes     CRMNote[]
+  assignedStays Stay[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model RoomType {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  description String
+  baseRate    Decimal   @db.Decimal(10, 2)
+  capacity    Int
+  amenities   String
+  rooms       Room[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Room {
+  id         String            @id @default(cuid())
+  number     String            @unique
+  floor      Int
+  status     RoomStatus        @default(AVAILABLE)
+  roomTypeId String
+  roomType   RoomType          @relation(fields: [roomTypeId], references: [id])
+  bookings   Booking[]
+  tasks      HousekeepingTask[]
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+}
+
+model Booking {
+  id           String         @id @default(cuid())
+  bookingCode  String         @unique
+  customerId   String
+  customer     User           @relation(fields: [customerId], references: [id])
+  roomId       String
+  room         Room           @relation(fields: [roomId], references: [id])
+  checkInDate  DateTime
+  checkOutDate DateTime
+  adults       Int
+  children     Int            @default(0)
+  totalAmount  Decimal        @db.Decimal(10, 2)
+  status       BookingStatus  @default(PENDING)
+  specialNotes String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  stay         Stay?
+  invoice      Invoice?
+
+  @@index([roomId, checkInDate, checkOutDate])
+}
+
+model Stay {
+  id           String    @id @default(cuid())
+  bookingId     String   @unique
+  booking       Booking  @relation(fields: [bookingId], references: [id])
+  checkedInAt   DateTime?
+  checkedOutAt  DateTime?
+  assignedById  String?
+  assignedBy    User?    @relation(fields: [assignedById], references: [id])
+  notes         String?
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  bookingId     String        @unique
+  booking       Booking       @relation(fields: [bookingId], references: [id])
+  subtotal      Decimal       @db.Decimal(10, 2)
+  taxes         Decimal       @db.Decimal(10, 2)
+  extras        Decimal       @db.Decimal(10, 2)
+  total         Decimal       @db.Decimal(10, 2)
+  paymentStatus PaymentStatus @default(PENDING)
+  payments      Payment[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  invoiceId      String
+  invoice        Invoice       @relation(fields: [invoiceId], references: [id])
+  amount         Decimal       @db.Decimal(10, 2)
+  method         String
+  transactionRef String?
+  status         PaymentStatus @default(PAID)
+  paidAt         DateTime      @default(now())
+}
+
+model CRMNote {
+  id        String   @id @default(cuid())
+  userId     String
+  user       User    @relation(fields: [userId], references: [id])
+  note       String
+  tags       String?
+  createdAt  DateTime @default(now())
+}
+
+model HousekeepingTask {
+  id         String             @id @default(cuid())
+  roomId     String
+  room       Room               @relation(fields: [roomId], references: [id])
+  assignedTo String?
+  status     HousekeepingStatus @default(TODO)
+  task       String
+  dueDate    DateTime?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+}

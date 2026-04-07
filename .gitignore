@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.env.*
+coverage
+backend/generated
+frontend/dist
+*.log
+*.pid
+backend/dev.db
+backend/prisma/dev.db
