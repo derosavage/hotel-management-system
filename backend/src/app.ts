@@ -20,6 +20,7 @@ const frontendDistPath = path.resolve(__dirname, "../../frontend/dist");
 const allowedOrigins = env.FRONTEND_URL.split(",").map((origin) => origin.trim());
 
 function isAllowedOrigin(origin: string) {
+  if (origin.startsWith("http://localhost:") || origin.startsWith("http://127.0.0.1:")) return true;
   return allowedOrigins.includes(origin) || origin.endsWith(".onrender.com");
 }
 
